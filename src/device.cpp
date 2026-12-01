@@ -60,15 +60,16 @@ Adafruit_NeoPixel pixels(NUMPIXELS,LED_PIN,NEO_GRB + NEO_KHZ800);
 
 
 // Pad -> Master
-#define CMD_PING                      0
-#define CMD_REQUEST                   1
-#define CMD_HIT_PAD                   2
-#define CMD_SET_LED                   3   
-#define CMD_SET_PARAM                 4        // See PARAM_*
-#define CMD_GO_ADC                    5
-#define CMD_SET_THRESHOLD             6  
-#define CMD_NOPE                      7
+#define REQ_NEWS                      0
+#define REQ_SET_PARAM                 1     // See PARAM_*
+#define REQ_SET_LED                   2
+#define REQ_GO_ADC                    3
+#define REQ_SET_THRESHOLD             4
 
+#define RESP_NONE                     0
+#define RESP_HIT_PAD                  1
+#define RESP_GET_CONFIG                2
+  
 #define PARAM_CARDID                  0
 #define PARAM_PIEZZO_VOLUME_MIN       1
 #define PARAM_PIEZZO_LEVEL_MIN        2
@@ -774,11 +775,12 @@ void setupComm()
     Wire.setTimeOut(50);                    // timeout en ms
 #endif
 
-for (int cardId=0; cardId<  instru.nbCards; cardId++) {
-  instru.cards[cardId]->i2cSlaveAddr = (int)I2C_CARD_ADDR_BASE + cardId;
-  instru.cards[cardId]->lastReceived = 0;  
-  instru.cards[cardId]->lastSent = 0;  
-  instru.cards[cardId]->connected = false;
+for (int cardId=0; cardId < instru.nbCards; cardId++) {
+  instru.cards[cardId].i2cSlaveAddr = (uint8_t) I2C_CARD_ADDR_BASE + cardId;
+  instru.cards[cardId].lastReceived = 0;  
+  instru.cards[cardId].lastSent = 0;  
+  instru.cards[cardId].connected = false;
+  DEBUG4("CardId, i2cSlaveAddr, connected:", cardId, instru.cards[cardId].i2cSlaveAddr, instru.cards[cardId].connected );
 }
 
 #ifdef ESPNOW
@@ -805,8 +807,8 @@ void sendCommValue(int8_t cardId, int8_t cmd, int8_t param, uint16_t value)
     uint8_t data[FRAME_LEN];
     uint32_t written = 0;
 
-  DEBUG6("sendCommValue (addr,id,cmd,param,value)",instru.cards[cardId]->i2cSlaveAddr,cardId,cmd,param,value);
-  instru.cards[cardId]->lastSent = millis();
+  // DEBUG6("sendCommValue (addr,id,cmd,param,value)",instru.cards[cardId].i2cSlaveAddr,cardId,cmd,param,value);
+  instru.cards[cardId].lastSent = millis();
 
 #ifdef I2C
     data[DATA_CARDID] = cardId;
@@ -815,7 +817,7 @@ void sendCommValue(int8_t cardId, int8_t cmd, int8_t param, uint16_t value)
     data[DATA_VALUE_MSB] = (value >> 8) & 0xFF;
     data[DATA_VALUE_LSB] = value & 0xFF;
 
-    Wire.beginTransmission( instru.cards[cardId]->i2cSlaveAddr ); 
+    Wire.beginTransmission( instru.cards[cardId].i2cSlaveAddr ); 
     Wire.write(data, FRAME_LEN);
     Wire.endTransmission();
 #endif
@@ -824,19 +826,19 @@ void sendCommValue(int8_t cardId, int8_t cmd, int8_t param, uint16_t value)
 void sendCommSetLED(uint8_t cardId , uint8_t no, HandLeftRight hand, bool on ) 
 {
   int8_t offset = (hand == HandRight) ? 1 : 0 ;
-  if ( instru.cards[cardId]->connected) {
-    sendCommValue( cardId, CMD_SET_LED, (no * 2) + offset, on ? 1 : 0);
+  if ( instru.cards[cardId].connected) {
+    sendCommValue( cardId, REQ_SET_LED, (no * 2) + offset, on ? 1 : 0);
   }
 }
 
 void sendCommGoADC(uint8_t cardId , bool on)
 {
-  sendCommValue( cardId, CMD_GO_ADC, 0, on ? 1 : 0);
+  sendCommValue( cardId, REQ_GO_ADC, 0, on ? 1 : 0);
 }
 
 void sendCommThreshold(uint8_t cardId, uint8_t no, uint16_t threshold)
 {
-  sendCommValue(cardId, CMD_SET_THRESHOLD, no, threshold);
+  sendCommValue(cardId, REQ_SET_THRESHOLD, no, threshold);
 }
 
 
@@ -870,16 +872,16 @@ void loopComm()
 
 static unsigned long lastcommLoop = 0; 
 static uint16_t cnt = 0;
-  if ( (millis() - lastcommLoop) < 2000 ) {
+  if ( (millis() - lastcommLoop) < conf.DELAY_I2C ) {
       return;
   }
   lastcommLoop = millis();
   cnt++;
   uint8_t    data[FRAME_LEN];
 
-  for (int cardId=0; cardId<instru.nbCards; cardId++) {
+  for (int cardId=0; cardId < instru.nbCards; cardId++) {
 
-    sendCommValue( cardId, CMD_REQUEST, 0, cnt);
+    sendCommValue( cardId, REQ_NEWS, 0, cnt);
 
     int i2cCardAddr =  (int)I2C_CARD_ADDR_BASE + cardId;
 // unsigned long now = millis();
@@ -897,19 +899,19 @@ static uint16_t cnt = 0;
       if ( cardId != cardId ) {
         DEBUG3("ERREUR: CardId does not match i2cCardAddr",cardId,cardId)
       }
-      instru.cards[cardId]->lastReceived = millis();
+      instru.cards[cardId].lastReceived = millis();
 
       switch ( cmd ) 
       {
-        case CMD_PING:
-          recvCommPing( cardId, param, value );
+        case RESP_NONE:
           break;
 
-        case CMD_SET_PARAM:
+        case RESP_GET_CONFIG:
           sendCardConfig( cardId );
+          // sendCommGoADC( cardId , true );
           break;
 
-        case CMD_HIT_PAD:
+        case RESP_HIT_PAD:
           recvCommHitPad( cardId, param, value );
           break;
 
@@ -934,7 +936,7 @@ int getMidiNoteByCardId(uint8_t cardId, uint8_t no)
   if (no >= NB_NOTES_MAX) 
     return 0;
 
-  return instru.cards[cardId]->notesMidi[ no ];
+  return instru.cards[cardId].notesMidi[ no ];
 }
 
 
@@ -945,15 +947,17 @@ int getMidiNoteByCardId(uint8_t cardId, uint8_t no)
 /// @return 
 void sendCardConfig(uint8_t cardId)
 {
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_PIEZZO_VOLUME_MIN, conf.PIEZZO_VOLUME_MIN);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_PIEZZO_LEVEL_MIN, conf.PIEZZO_LEVEL_MIN);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_PIEZZO_LEVEL_MAX, conf.PIEZZO_LEVEL_MAX);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_DELAY_PIEZZO_MIN, conf.DELAY_PIEZZO_MIN);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_DELAY_PIEZZO_MAX, conf.DELAY_PIEZZO_MAX);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_NB_NOTES, instru.cards[cardId]->nbNotes);
-  sendCommValue(cardId, CMD_SET_PARAM, PARAM_CARDID, cardId);
+  DEBUG2("sendCardConfig",cardId);
 
-  for (uint8_t i=0; i<instru.cards[cardId]->nbNotes; i++) {
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_PIEZZO_VOLUME_MIN, conf.PIEZZO_VOLUME_MIN);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_PIEZZO_LEVEL_MIN, conf.PIEZZO_LEVEL_MIN);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_PIEZZO_LEVEL_MAX, conf.PIEZZO_LEVEL_MAX);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_DELAY_PIEZZO_MIN, conf.DELAY_PIEZZO_MIN);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_DELAY_PIEZZO_MAX, conf.DELAY_PIEZZO_MAX);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_NB_NOTES, instru.cards[cardId].nbNotes);
+  sendCommValue(cardId, REQ_SET_PARAM, PARAM_CARDID, cardId);
+
+  for (uint8_t i=0; i<instru.cards[cardId].nbNotes; i++) {
     sendCommThreshold(cardId, i, sounds [ getIndexSoundByCard(cardId, i) ].threshold );
   }
 }
@@ -961,10 +965,10 @@ void sendCardConfig(uint8_t cardId)
 
 bool checkNewCard(uint8_t cardId)
 {
-  if ( instru.cards[cardId]->connected == false ) {
+  if ( instru.cards[cardId].connected == false ) {
     DEBUG2("New card",cardId);
 
-    instru.cards[cardId]->connected = true;
+    instru.cards[cardId].connected = true;
     return true;
   }
   return false;
@@ -974,7 +978,7 @@ bool checkCardId(uint8_t id)
 {
   if (id>=NB_CARDS_MAX)
     return false;
-  if ( instru.cards[id] == NULL ) 
+  if ( instru.cards[id].nbNotes == 0 ) 
     return false;
   return true;
 }
@@ -982,7 +986,7 @@ bool checkCardId(uint8_t id)
 
 T_Card * getCardByID(uint8_t id) 
 {
-  return instru.cards[id];
+  return &instru.cards[id];
 }
 
 uint8_t getIndexSoundByCard(uint8_t cardId, uint8_t no)
@@ -992,7 +996,7 @@ uint8_t getIndexSoundByCard(uint8_t cardId, uint8_t no)
   if (no >= NB_NOTES_MAX) 
     return 0;
 
-  return instru.cards[cardId]->idxSounds[no];
+  return instru.cards[cardId].idxSounds[no];
 }
 
 uint8_t getParamIdByName(const char * name)
@@ -1026,7 +1030,7 @@ void sendAllCardsParam(const char * paramName, int16_t value)
     return;
   }
 
-  for (int cardId=0; cardId < conf.nbCards; cardId++) {
-    sendCommValue(cardId, CMD_SET_PARAM, paramId, value);
+  for (int cardId=0; cardId < instru.nbCards; cardId++) {
+    sendCommValue(cardId, REQ_SET_PARAM, paramId, value);
   }
 }

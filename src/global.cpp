@@ -28,6 +28,7 @@ T_Config conf;
 T_Parameter parameters[] = 
 {
   { "DELAY_I2S", &conf.DELAY_I2S , "OBSOLETE_Délai entre 2 buffer I2S (en ms)", 0, 1000, DELAY_I2S_DEF, 1 },
+  { "DELAY_I2C", &conf.DELAY_I2C , "Délai entre 2 vérifications I2C (en ms)", 0, 1000, DELAY_I2C_DEF, 1 },
   { "DELAY_MAX_DOUBLE_NOTES", &conf.DELAY_MAX_DOUBLE_NOTES, "Délai max de double notes (en ms)", 10, 1000, DELAY_MAX_DOUBLE_NOTES_DEF, 10 },
   { "isDemoLed", &conf.isDemoLed,"Affiche les LED au démarrage (0 ou 1)", 0, 1, 1, 1 },
   { "DELAY_LED_DEMO", &conf.DELAY_LED_DEMO,"Durée d'affichage des LED au démarrage", 10, 1000, DELAY_LED_DEMO_DEF, 10},

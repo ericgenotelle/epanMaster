@@ -64,6 +64,8 @@ typedef struct
   uint8_t id;
   String nom;
   uint8_t nbCards;
-  T_Card * cards[NB_CARDS_MAX];
+  T_Card  cards[NB_CARDS_MAX];
 } T_Instru;
 
+void debugInstru();
+void setupInstru();

@@ -399,7 +399,7 @@ void _handleConfig(AsyncWebServerRequest *request, bool modeUser)
 
   for (uint8_t cardId=0; cardId < instru.nbCards; cardId++) {
     nm.add("function changeThresholdM" + String(cardId) + "() {");
-    for (int i=0; i<instru.cards[cardId]->nbNotes; i++) {
+    for (int i=0; i<instru.cards[cardId].nbNotes; i++) {
       nm.add( "    document.getElementById('threshold" + String( (cardId*10) + i) + "').value = document.getElementById('thresholdM" + String(cardId) + "').value; "  );
       nm.add( "    changeThreshold(" + String( (cardId*10) + i) + ");" );
     }
@@ -431,16 +431,16 @@ void _handleConfig(AsyncWebServerRequest *request, bool modeUser)
 
     for (uint8_t cardId=0; cardId < instru.nbCards; cardId++) {
 
-      nm.row( "<tr><td colspan=2 class='blanche'>Carte " + String(cardId) +  " - " + String (instru.cards[cardId]->nom) + " : " + String( instru.cards[cardId]->connected ? "connectée" : "déconnectée") + " </td>  ");
+      nm.row( "<tr><td colspan=2 class='blanche'>Carte " + String(cardId) +  " - " + String (instru.cards[cardId].nom) + " : " + String( instru.cards[cardId].connected ? "connectée" : "déconnectée") + " </td>  ");
       nm.add( "<tr><td class='blanche'><b>Toutes notes</b></td>  ");
       nm.add( "  <td><input id='thresholdM" + String(cardId) + "' type='number' min='1' max='4095' required class='plage' value='"  +  String(PIEZZO_THRESHOLD_DEF) + "'/> ");
       nm.add("   <button onclick=\" incValue('thresholdM" + String(cardId) + "',-50);  changeThresholdM" + String(cardId) + "();  \"  id='thresholdMdec" + String(cardId) + "' > - </button>");
       nm.add("  <button onclick=\"  incValue('thresholdM" + String(cardId) + "', 50);  changeThresholdM" + String(cardId) + "();  \"  id='thresholdMinc" + String(cardId) + "' > + </button>");
       nm.add("</td>  </tr>"); 
 
-      for (int i=0; i<instru.cards[cardId]->nbNotes; i++) {
+      for (int i=0; i<instru.cards[cardId].nbNotes; i++) {
         char noteName[10];
-        getNoteName( noteName, instru.cards[cardId]->notesMidi[i] );
+        getNoteName( noteName, instru.cards[cardId].notesMidi[i] );
         nm.add( "<tr><th>" + String( noteName ) + "</th>  ");
         nm.add( "  <td><input id='threshold" + String( (cardId*10) + i ) + "' type='number' min='1' max='4095' required class='plage' value='"  + sounds[ getIndexSoundByCard(cardId, i) ].threshold + "'/> ");
         nm.add("<button onclick=\" incValue('threshold" + String( (cardId*10) + i ) + "',-50);  changeThreshold(" + String( (cardId*10) + i ) + ");  \"  id='thresholddec" + String( (cardId*10) + i ) + "' > - </button>");
@@ -489,7 +489,7 @@ void _handleConfig(AsyncWebServerRequest *request, bool modeUser)
   if (modeUser) {
     for (int cardId=0; cardId<instru.nbCards; cardId++) {
       nm.add( "document.getElementById('thresholdM"+ String(cardId) + "').addEventListener('change', (event) => { changeThresholdM" + String(cardId) + "();});  ") ;
-      for (int i=0; i<instru.cards[cardId]->nbNotes; i++) {
+      for (int i=0; i<instru.cards[cardId].nbNotes; i++) {
         nm.add( "document.getElementById('threshold" + String((cardId*10) + i) + "').addEventListener('change', (event) => { changeThreshold(" + String((cardId*10) + i) + ");});  ") ;
       } 
       nm.add("");

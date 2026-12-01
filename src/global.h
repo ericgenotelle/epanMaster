@@ -29,11 +29,11 @@ typedef struct
     int8_t nbSounds=0;
     int16_t volumeGen;                  // General volume : 0 ->100
     bool allCardsConnected = false;
-    int8_t nbCards=0;
 
     int16_t DELAY_MAX_DOUBLE_NOTES ;    // Max delay in ms when playing double notes 
     int16_t isDemoLed ;                 // Demo LED when started
-    int16_t DELAY_I2S;                  // delay in ms before checking I2s
+    int16_t DELAY_I2C;                  // delay in ms before checking I2C
+    int16_t DELAY_I2S;                  // delay in ms before checking I2S
     int16_t DELAY_LED;                  // Delay in ms when displaying LED in free mode
     int16_t DELAY_LED_DEMO;             // Time in ms LED is ON when displayed for the DEMO
     int16_t DELAY_PIEZZO_MIN;           // Delay min in ms between 2 piezzo hits - to avoid rebonce. // TBD 10 ?
@@ -95,7 +95,6 @@ extern const BYTE demoMidi[];                   // Defined in mididemo.cpp
 extern size_t demoMidiLen;                      // Defined in mididemo.cpp
 
 extern T_Instru instru;                         // Defined in instru.cpp
-// extern T_NetCard netCards[];                    // Defined in device.cpp
 
 
 #ifdef CAPTURE_PIEZZO

@@ -21,7 +21,7 @@
 // #define PROGRAMME_VERSION               "0104"      // Version of this program
 #define PROGRAMME_DATE                  __DATE__    // Date of this programf
 #define PROGRAMME_TIME                  __TIME__    // Time of this program
-#define EEPROM_CRC                      3       // checksum for EEPROM. For first run or memory map change
+#define EEPROM_CRC                      4       // checksum for EEPROM. For first run or memory map change
 
 //------------------------------------------------------------------------------------------------
 // Select one of instruments
@@ -106,6 +106,7 @@
 // Default values 
 //------------------------------------------------------------------------------------------------
 #define DELAY_I2S_DEF                   0           // Delai in ms before sending another I2S packet
+#define DELAY_I2C_DEF                   10          // Delai in ms before checking I2C
 
 #define DELAY_MAX_DOUBLE_NOTES_DEF      200         // Max delay in ms when playing double notes 
 #define DELAY_LOOP_LED                  20          // Delay in ms between 2 LEDs loop

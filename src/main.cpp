@@ -20,7 +20,7 @@
 #include "web.h"
 #include "device.h"
 #include "global.h"
-
+#include "instru.h"
 
 
 //=====================================================================2104===============
@@ -35,6 +35,7 @@ void setup()
 
   DEBUG1("SETUP...");
   setupDevices();
+  setupInstru();
   setupSounds();
   setupComm();
   resetAllNotesPoly();
@@ -42,8 +43,9 @@ void setup()
   setupWeb();
 
   DEBUG2("Nb parameters", nbParameters);
-
   DEBUG2("CORE ID:",xPortGetCoreID());
+  // DEBUG2("Nb cards",instru.nbCards);
+  debugInstru();
 
   // Display GREEN internal LED when ready
   iled_color(false,true,false);

@@ -16,16 +16,30 @@
 
 T_Instru instru;
 
-void setupCard(T_Card * card, uint8_t id, const char * name, uint8_t nbNotes, std::initializer_list<uint8_t> notes)
+void setupCard(uint8_t id, const char * name, uint8_t nbNotes, std::initializer_list<uint8_t> notes)
 {
-  card->id = id;
-  card->nom = String(name);
-  card->nbNotes = nbNotes;
+  instru.cards[id].id = id;
+  instru.cards[id].nom = String(name);
+  instru.cards[id].nbNotes = nbNotes;
   for (int i=0; i<NB_NOTES_MAX; i++) {
     if (i<nbNotes) {
-      card->notesMidi[i] = notes.begin()[i];
+      instru.cards[id].notesMidi[i] = notes.begin()[i];
     } else {
-      card->notesMidi[i] = 0;
+      instru.cards[id].notesMidi[i] = 0;
+    }
+  }
+}
+
+void debugInstru()
+{
+  DEBUG1(" --------------------- INSTRUMENT ---------------------");
+  DEBUG2 ("Id:", instru.id);
+  DEBUG2 ("Nom:", instru.nom);
+  DEBUG2("nbCards:", instru.nbCards);
+  for (int i=0; i<instru.nbCards; i++) {
+    DEBUG4(" Card ", i, instru.cards[i].id, instru.cards[i].nom);
+    for (int j=0; j<instru.cards[i].nbNotes; j++) {
+      DEBUG3("  Note ", j, instru.cards[i].notesMidi[j] );
     }
   }
 }
@@ -38,10 +52,8 @@ void setupInstru()
 // HandPAN
 // ---------------------------------------------------------------------------------
 #if defined(HANDPAN)
-  T_Card sdHandPan1;
-  T_Card sdHandPan2;
 
-  setupCard(&sdHandPan1, SD_HANDPAN1, "HandPan1", 8, {
+  setupCard(0, "HandPan1", 1, {
     MIDI_NOTE_C3 + MIDI_NOTE_A,       // 0
     MIDI_NOTE_C3 + MIDI_NOTE_B,       // 1
     MIDI_NOTE_C4 + MIDI_NOTE_C,       // 2
@@ -52,7 +64,7 @@ void setupInstru()
     MIDI_NOTE_C4 + MIDI_NOTE_A        // 7
   } );
 
-  setupCard(&sdHandPan2, SD_HANDPAN2, "HandPan2", 6, {
+  setupCard(1, "HandPan2", 6, {
     MIDI_NOTE_C3 + MIDI_NOTE_A_SHARP,       // 0
     MIDI_NOTE_C4 + MIDI_NOTE_C_SHARP,       // 1
     MIDI_NOTE_C4 + MIDI_NOTE_D_SHARP,       // 2
@@ -61,13 +73,11 @@ void setupInstru()
     MIDI_NOTE_C4 + MIDI_NOTE_A_SHARP,       // 5
     0,                                      // 6
     0,                                      // 7
-  });
+  } );
 
   instru.id = SD_HANDPAN;
   instru.nom = String("HandPan");
-  instru.nbCards = 1;
-  instru.cards[0] = &sdHandPan1;
-  instru.cards[1] = &sdHandPan2;  
+  instru.nbCards = 1; // TBD
 
 #endif // HANDPAN
 
@@ -77,11 +87,6 @@ void setupInstru()
 // TENOR BASS
 // ---------------------------------------------------------------------------------
 #if defined (TENORBASS)   
-
-  T_Card sdTenorBass1;
-  T_Card sdTenorBass2;
-  T_Card sdTenorBass3;
-  T_Card sdTenorBass4;
 
   setupCard(&sdTenorBass1, SD_TENORBASS1, "Tenor Bass 1", 5, {
       MIDI_NOTE_C1 + MIDI_NOTE_F,       // 0

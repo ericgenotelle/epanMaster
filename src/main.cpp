@@ -34,6 +34,9 @@ void setup()
   delay(300);
 
   DEBUG1("SETUP...");
+  esp_log_level_set("i2c.master", ESP_LOG_NONE);
+  esp_log_level_set("Wire", ESP_LOG_NONE);
+  
   setupDevices();
   setupInstru();
   setupSounds();
